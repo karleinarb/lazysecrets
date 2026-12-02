@@ -1,0 +1,46 @@
+name: Auto-release
+
+# Every Monday at 00:00 UTC: when main has fixes or security updates that
+# aren't released, releases them as a patch (scripts/release.sh), so
+# Renovate's auto-merged security updates reach users without anyone
+# tagging. An unreleased feature or breaking change needs a minor or
+# major release, so that week is left to a release by hand.
+#
+# RELEASE_TOKEN is a token that can write the repository's contents: a
+# push with the workflow's own token wouldn't run release.yml.
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+jobs:
+  release:
+    name: Patch release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history, for the changelog)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - name: Install git-cliff
+        run: scripts/install-git-cliff.sh
+
+      - name: Release
+        run: |
+          set -eo pipefail
+          notes=$(git cliff --unreleased --strip all)
+          if ! grep -q '^- ' <<<"$notes"; then
+            echo "Nothing to release."
+            exit 0
+          fi
+          if grep -q '^### Added' <<<"$notes"; then
+            echo "::warning::main has unreleased features: not a patch, release by hand."
+            exit 0
+          fi
+          git config user.name "Release bot"
+          git config user.email "release-bot@noreply.git.kebcloud.no"
+          scripts/release.sh --yes patch

@@ -6,17 +6,19 @@
 #   scripts/release.sh minor           # or patch, major: after the latest release
 #   scripts/release.sh v0.2.0          # or v0.2.0-rc.1 for a pre-release
 #   scripts/release.sh --dry-run minor # print the tag and notes, change nothing
+#   scripts/release.sh --yes patch     # without asking (auto-release.yml)
 #
 # A pre-release is tagged without touching CHANGELOG.md: its changes are
 # listed under the release that follows.
 set -euo pipefail
 
-usage="usage: $0 [--dry-run] <patch|minor|major, or a tag like v0.2.0>"
+usage="usage: $0 [--dry-run] [--yes] <patch|minor|major, or a tag like v0.2.0>"
 # Options anywhere: minor --dry-run must not release.
-dry=false tag=""
+dry=false yes=false tag=""
 for arg in "$@"; do
   case "$arg" in
     --dry-run | -n) dry=true ;;
+    --yes | -y) yes=true ;;
     -*) echo "$arg: unknown option. $usage" >&2; exit 1 ;;
     *)
       [ -z "$tag" ] || { echo "$arg: one version only. $usage" >&2; exit 1; }
@@ -78,9 +80,11 @@ if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
   exit 1
 fi
 
-echo
-read -r -p "Release $tag$bumped with these notes? [y/N] " ok
-[ "$ok" = y ] || [ "$ok" = Y ] || exit 1
+if ! $yes; then
+  echo
+  read -r -p "Release $tag$bumped with these notes? [y/N] " ok
+  [ "$ok" = y ] || [ "$ok" = Y ] || exit 1
+fi
 
 if [[ "$tag" != *-* ]]; then
   git cliff --tag "$tag" -o CHANGELOG.md

@@ -75,3 +75,11 @@ publishing.
 
 A suffix (`v0.2.0-rc.1`) makes a pre-release, which leaves `CHANGELOG.md`
 alone.
+
+Fixes and security updates don't wait for that: every Monday at 00:00 UTC
+`auto-release.yml` runs `scripts/release.sh --yes patch` when `main` has
+any that aren't released. It leaves `main` alone while a feature or
+breaking change is unreleased, since that takes a minor or major release.
+It pushes with the `RELEASE_TOKEN` secret (a token that can write the
+repository's contents), because a push with the workflow's own token
+doesn't run the release workflow.
