@@ -2,6 +2,12 @@
 
 Every release of lazysecrets, newest first.
 
+## v0.4.4 – 2026-12-02
+
+### Security
+
+- Update module go.opentelemetry.io/otel/trace to v1.47.0 ([#104](https://git.kebcloud.no/keb/lazysecrets/pulls/104)) ([013553a](https://git.kebcloud.no/keb/lazysecrets/commit/013553a0d3058918e686da8bd4dc2cbca5e2b482))
+
 ## v0.4.3 – 2026-11-12
 
 ### Security
