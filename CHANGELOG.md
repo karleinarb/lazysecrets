@@ -2,6 +2,12 @@
 
 Every release of lazysecrets, newest first.
 
+## v0.4.5 – 2026-12-14
+
+### Security
+
+- Update module golang.org/x/net to v0.64.0 ([#111](https://git.kebcloud.no/keb/lazysecrets/pulls/111)) ([798226d](https://git.kebcloud.no/keb/lazysecrets/commit/798226d4020f1e7b8e045037fda88424d67d7ed4))
+
 ## v0.4.4 – 2026-12-02
 
 ### Security
