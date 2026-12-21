@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	charm.land/bubbles/v2 v2.2.2
-	charm.land/bubbletea/v2 v2.3.0
+	charm.land/bubbletea/v2 v2.4.1
 	charm.land/lipgloss/v2 v2.1.1
 	filippo.io/age v1.4.0
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.1
@@ -16,10 +16,10 @@ require (
 	github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azkeys v1.6.0
 	github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azsecrets v1.5.1
 	github.com/atotto/clipboard v0.1.4
-	github.com/charmbracelet/x/ansi v0.12.0
+	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/charmbracelet/x/exp/golden v0.1.0
-	github.com/databricks/databricks-sdk-go v0.210.0
-	github.com/junegunn/fzf v0.75.0
+	github.com/databricks/databricks-sdk-go v0.213.0
+	github.com/junegunn/fzf v0.76.0
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/term v0.49.0
