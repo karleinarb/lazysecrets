@@ -2,6 +2,16 @@
 
 Every release of lazysecrets, newest first.
 
+## v0.5.0 – 2026-12-29
+
+### Added
+
+- Bitwarden, through the bw CLI ([#116](https://git.kebcloud.no/keb/lazysecrets/pulls/116)) ([927b64c](https://git.kebcloud.no/keb/lazysecrets/commit/927b64c2aa3d92eaa65f691d75eccb7f684c937c))
+
+### Fixed
+
+- L signs in to the selected account only ([#117](https://git.kebcloud.no/keb/lazysecrets/pulls/117)) ([0d99ab7](https://git.kebcloud.no/keb/lazysecrets/commit/0d99ab7f3b87a818f21e91a2fe294142678fcc22))
+
 ## v0.4.5 – 2026-12-14
 
 ### Security
