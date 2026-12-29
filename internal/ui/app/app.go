@@ -1971,7 +1971,7 @@ func (m *Model) askLoginChoice(auth *provider.AuthError) {
 }
 
 // loginFor is the sign-in L runs: the selected account's, if it needs
-// one, else the last one asked for.
+// one, and with no account selected the last one asked for.
 func (m Model) loginFor() *provider.AuthError {
 	if f, ok := m.fields.Selected(); ok && m.focus == paneDetail && m.fields.Shown() && f.Provider != "" {
 		var auth *provider.AuthError
@@ -1983,6 +1983,12 @@ func (m Model) loginFor() *provider.AuthError {
 		var auth *provider.AuthError
 		if res := m.sourceResults[r.provider]; errors.As(res.err, &auth) && len(auth.Login) > 0 {
 			return auth
+		}
+		// Another account's sign-in isn't this one's to run.
+		for _, p := range m.providers {
+			if p.ID() == r.provider && (m.auth == nil || m.auth.Kind != p.Kind() || (m.auth.Account != "" && m.auth.Account != p.Label())) {
+				return nil
+			}
 		}
 	}
 	if m.auth != nil && len(m.auth.Login) > 0 {

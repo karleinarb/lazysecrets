@@ -1122,6 +1122,12 @@ func TestSignInMessageOnceThenInDetails(t *testing.T) {
 	if strings.Contains(d.screen(), hint) {
 		t.Errorf("shown for another account:\n%s", d.screen())
 	}
+	if r, _ := d.m.sources.Selected(); r.provider != "Azure" {
+		t.Fatalf("selected %+v", r)
+	}
+	if a := d.m.loginFor(); a != nil {
+		t.Errorf("on an account that is signed in, L signs in to %+v", a)
+	}
 }
 
 // lastLines is the bottom n lines of a screen.
