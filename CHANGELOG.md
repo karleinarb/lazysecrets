@@ -2,6 +2,12 @@
 
 Every release of lazysecrets, newest first.
 
+## v0.5.2 – 2026-12-29
+
+### Fixed
+
+- The app knows what lazysecrets update found ([#119](https://git.kebcloud.no/keb/lazysecrets/pulls/119)) ([dcce754](https://git.kebcloud.no/keb/lazysecrets/commit/dcce75490df70949a8e24e4935f08e7d18fdcf92))
+
 ## v0.5.1 – 2026-12-29
 
 ### Fixed
