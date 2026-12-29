@@ -3,7 +3,8 @@
 Optional, at `~/.config/lazysecrets/config.yaml` (or
 `$XDG_CONFIG_HOME/lazysecrets/config.yaml`, or `--config`). Flags (noted
 below) override it. Unknown keys are an error, so typos don't go
-unnoticed. `e` on the status pane (`0`) opens it in your editor, as in
+unnoticed; `lazysecrets update` runs all the same, from the default
+sources, since a key may be a newer version's. `e` on the status pane (`0`) opens it in your editor, as in
 lazygit (making it if it isn't there yet); changes apply when lazysecrets
 starts again.
 

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 	"time"
 
@@ -45,14 +47,10 @@ func updateCmd(configPath string, args []string) error {
 	if fs.NArg() != 0 {
 		return errors.New("usage: lazysecrets update [--check]")
 	}
-	cfg, err := config.LoadAll(strings.Split(configPath, ","))
-	if err != nil {
-		return err
-	}
 	current := versionString()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	c := &update.Client{Servers: cfg.Updates.Sources}
+	c := &update.Client{Servers: updateSources(configPath, os.Stderr)}
 	r, err := c.Latest(ctx)
 	if err != nil {
 		return fmt.Errorf("looking for a newer lazysecrets: %w", err)
@@ -79,6 +77,19 @@ func updateCmd(configPath string, args []string) error {
 	}
 	fmt.Printf("Updated to %s.\n", r.Tag)
 	return nil
+}
+
+// updateSources are the config's updates.sources. A config that can't be
+// read doesn't stop an update, which may be what it takes to read it: one
+// written for a newer version. It is said on warn, and the default
+// sources are used.
+func updateSources(configPath string, warn io.Writer) []string {
+	cfg, err := config.LoadAll(strings.Split(configPath, ","))
+	if err != nil {
+		fmt.Fprintf(warn, "lazysecrets: %v\nUpdating anyway, from the default sources: a newer lazysecrets may know this config.\n\n", err)
+		return nil
+	}
+	return cfg.Updates.Sources
 }
 
 func indent(s string) string {
