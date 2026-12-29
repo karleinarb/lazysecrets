@@ -34,6 +34,7 @@ type Styles struct {
 	KindAzure      lipgloss.Style
 	KindDatabricks lipgloss.Style
 	KindRepo       lipgloss.Style
+	KindBitwarden  lipgloss.Style
 	Spring         lipgloss.Style // Spring Boot config files
 	Compose        lipgloss.Style // Docker Compose files
 	Dotnet         lipgloss.Style // .NET appsettings files
@@ -73,6 +74,7 @@ func Default() Styles {
 		KindAzure:      lipgloss.NewStyle().Foreground(lipgloss.Blue),
 		KindDatabricks: lipgloss.NewStyle().Foreground(lipgloss.Red),
 		KindRepo:       lipgloss.NewStyle().Foreground(lipgloss.Magenta),
+		KindBitwarden:  lipgloss.NewStyle().Foreground(lipgloss.Cyan),
 		Spring:         lipgloss.NewStyle().Foreground(lipgloss.Green),
 		Compose:        lipgloss.NewStyle().Foreground(lipgloss.Blue),
 		Dotnet:         lipgloss.NewStyle().Foreground(lipgloss.BrightMagenta),
@@ -86,6 +88,8 @@ func (s Styles) Kind(k provider.Kind) lipgloss.Style {
 		return s.KindDatabricks
 	case provider.KindRepo:
 		return s.KindRepo
+	case provider.KindBitwarden:
+		return s.KindBitwarden
 	}
 	return s.KindAzure
 }

@@ -84,7 +84,7 @@ selected item.
 
 Search has the scope on the left and what's in it on the right. The
 scopes are All, then grouped like the Sources pane: each account (or
-Databricks, or Repos) with its sources under it, with `○ ◐ ●` for how
+Databricks, Bitwarden, or Repos) with its sources under it, with `○ ◐ ●` for how
 much of each is loaded. Repos searches every repo without asking Azure
 or Databricks for anything. Go to opens on All; `ctrl+s` again narrows
 it to the source or group selected in the Sources pane, and once more

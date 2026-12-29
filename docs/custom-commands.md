@@ -27,8 +27,8 @@ customCommands:
 
 ## Fields
 
-`.Kind`, `.Account`, `.Source`, `.SourceID` (subscription ID or Databricks
-profile), `.Vault`, `.VaultURL`, `.Name`, `.Type`, `.Version` (from the
+`.Kind`, `.Account`, `.Source`, `.SourceID` (subscription ID, Databricks
+profile or Bitwarden folder ID), `.Vault`, `.VaultURL`, `.Name`, `.Type`, `.Version` (from the
 versions view), `.Link`, `.Reference`, `.URL` (web page), `.Note`,
 `.Expires`, and `.Prompt.<name>`. They're shell-quoted when filled in, so a
 note can't break or inject into the command; `{{raw .Note}}` opts out.

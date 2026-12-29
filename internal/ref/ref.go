@@ -10,6 +10,7 @@
 //	lazysecrets://azure/<vault-host>[/<secrets|keys|certificates>[/<name>[/<version>]]]
 //	lazysecrets://databricks/<workspace-host>[/<scope>[/<key>]]
 //	lazysecrets://repo/<repo>[/<file>[/<key>]]
+//	lazysecrets://bitwarden/<folder>[/<item>[/<field>]]
 //	lazysecrets://share/<sealed files>
 //
 // A repo is its git remote without scheme or .git
@@ -40,11 +41,12 @@ const Scheme = "lazysecrets"
 // Ref points at a container, or an object in one.
 type Ref struct {
 	Kind provider.Kind
-	// Host is the vault host (Azure), workspace host (Databricks) or repo
-	// (Repo). It is empty for a bare {{secrets/scope/key}}, whose workspace
+	// Host is the vault host (Azure), workspace host (Databricks), repo
+	// (Repo) or folder (Bitwarden). It is empty for a bare {{secrets/scope/key}}, whose workspace
 	// is unknown.
 	Host string
-	// Scope is the Databricks scope or the repo's file; empty for Azure.
+	// Scope is the Databricks scope, the repo's file or the Bitwarden
+	// item; empty for Azure.
 	Scope string
 	// Subscription is set for a link to an Azure subscription.
 	Subscription string
@@ -130,7 +132,7 @@ func (r Ref) String() string {
 	}
 	segs := []string{strings.ToLower(string(r.Kind)), r.Host}
 	switch r.Kind {
-	case provider.KindDatabricks, provider.KindRepo:
+	case provider.KindDatabricks, provider.KindRepo, provider.KindBitwarden:
 		segs = append(segs, r.Scope, r.Name)
 	default:
 		if r.Type != "" {
@@ -163,6 +165,8 @@ func ForSource(src provider.Source) (Ref, error) {
 		return Ref{Kind: provider.KindDatabricks, Host: strings.ToLower(src.Detail)}, nil
 	case provider.KindRepo:
 		return Ref{Kind: provider.KindRepo, Host: strings.ToLower(src.Detail)}, nil
+	case provider.KindBitwarden:
+		return Ref{Kind: provider.KindBitwarden, Host: strings.ToLower(src.Name)}, nil
 	}
 	return Ref{}, fmt.Errorf("can't link to %s", src.Kind)
 }
@@ -186,6 +190,8 @@ func ForContainer(c provider.Container, tab provider.ObjectType) (Ref, error) {
 		return Ref{Kind: provider.KindDatabricks, Host: strings.ToLower(c.Source.Detail), Scope: c.Name}, nil
 	case provider.KindRepo:
 		return Ref{Kind: provider.KindRepo, Host: strings.ToLower(c.Source.Detail), Scope: c.Name}, nil
+	case provider.KindBitwarden:
+		return Ref{Kind: provider.KindBitwarden, Host: strings.ToLower(c.Source.Name), Scope: c.Name}, nil
 	}
 	return Ref{}, fmt.Errorf("can't link to %s", c.Source.Kind)
 }
@@ -292,11 +298,8 @@ func parseLink(s string) (Ref, error) {
 		if len(rest) > 2 {
 			r.Version = rest[2]
 		}
-	case "databricks", "repo":
-		r.Kind = provider.KindDatabricks
-		if host == "repo" {
-			r.Kind = provider.KindRepo
-		}
+	case "databricks", "repo", "bitwarden":
+		r.Kind = map[string]provider.Kind{"databricks": provider.KindDatabricks, "repo": provider.KindRepo, "bitwarden": provider.KindBitwarden}[host]
 		if len(rest) > 2 {
 			return Ref{}, fmt.Errorf("%s link has too many parts", host)
 		}

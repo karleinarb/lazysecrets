@@ -3,6 +3,7 @@ package provider
 import (
 	"fmt"
 	"log/slog"
+	"time"
 )
 
 const masked = "••••••"
@@ -11,7 +12,8 @@ const masked = "••••••"
 // encoding path renders it masked; the plaintext is only available through
 // Reveal, so it cannot leak through a stray Printf, slog call or error.
 type SecretValue struct {
-	b []byte
+	b       []byte
+	expires time.Time
 }
 
 func NewSecretValue(b []byte) SecretValue {
@@ -20,6 +22,15 @@ func NewSecretValue(b []byte) SecretValue {
 
 // Reveal returns the plaintext. Call it only to display or copy the value.
 func (v SecretValue) Reveal() string { return string(v.b) }
+
+// Expiring is v as a value another takes over from at t: a one-time code.
+func (v SecretValue) Expiring(t time.Time) SecretValue {
+	v.expires = t
+	return v
+}
+
+// Expires is when the value is to be read again; zero if it stays.
+func (v SecretValue) Expires() time.Time { return v.expires }
 
 func (v SecretValue) String() string   { return masked }
 func (v SecretValue) GoString() string { return masked }

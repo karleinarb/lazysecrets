@@ -42,6 +42,7 @@ var Roles = map[string]string{
 	"azureColor":                      "Azure sources and vaults",
 	"databricksColor":                 "Databricks workspaces and scopes",
 	"repoColor":                       "repos and their secret files (SOPS)",
+	"bitwardenColor":                  "Bitwarden folders and items",
 	"springColor":                     "Spring Boot config files",
 	"composeColor":                    "Docker Compose files",
 	"dotnetColor":                     ".NET appsettings files",
@@ -102,6 +103,8 @@ func FromTheme(theme map[string][]string) (Styles, color.Color, error) {
 			st.KindDatabricks = v.fg(lipgloss.NewStyle())
 		case "repoColor":
 			st.KindRepo = v.fg(lipgloss.NewStyle())
+		case "bitwardenColor":
+			st.KindBitwarden = v.fg(lipgloss.NewStyle())
 		case "springColor":
 			st.Spring = v.fg(lipgloss.NewStyle())
 		case "composeColor":

@@ -320,6 +320,8 @@ func describeRef(r ref.Ref) string {
 			return "workspace " + r.Host
 		case provider.KindRepo:
 			return "repo " + r.Host
+		case provider.KindBitwarden:
+			return "folder " + r.Host
 		}
 		return "subscription " + r.Subscription
 	}
@@ -402,6 +404,9 @@ func resolve(ctx context.Context, providers []provider.Provider, r ref.Ref) reso
 		return msg
 	}
 	missing := fmt.Errorf("no Databricks profile for workspace %s", r.Host)
+	if r.Kind == provider.KindBitwarden {
+		missing = fmt.Errorf("no Bitwarden folder %s", r.Host)
+	}
 	if r.Kind == provider.KindRepo {
 		missing = fmt.Errorf("repo %s isn't here: start lazysecrets in it, or list it under providers.repos.paths", r.Host)
 	}

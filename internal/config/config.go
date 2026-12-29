@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,6 +136,7 @@ type Providers struct {
 	Azure      Azure         `yaml:"azure"`
 	Databricks Databricks    `yaml:"databricks"`
 	Repos      Repos         `yaml:"repos"`
+	Bitwarden  Bitwarden     `yaml:"bitwarden"`
 }
 
 // Repos are git repositories' secret files (SOPS, .env). Inside a repo,
@@ -180,6 +182,28 @@ type Databricks struct {
 	// Enabled defaults to true.
 	Enabled      *bool    `yaml:"enabled"`
 	HideProfiles []string `yaml:"hideProfiles"`
+}
+
+type Bitwarden struct {
+	// Timeout overrides providers.timeout for these requests.
+	Timeout time.Duration `yaml:"timeout"`
+	// Enabled defaults to whether Accounts lists any.
+	Enabled *bool `yaml:"enabled"`
+	// RememberSession keeps each account's session key in the system's
+	// keyring, so only the first start asks for the master password.
+	RememberSession bool `yaml:"rememberSession"`
+	// Accounts are read instead of the one bw is signed in to by default.
+	Accounts []BitwardenAccount `yaml:"accounts"`
+}
+
+type BitwardenAccount struct {
+	Name string `yaml:"name"`
+	// DataDir is the account's BITWARDENCLI_APPDATA_DIR; one account can
+	// leave it out, for bw's own.
+	DataDir string `yaml:"dataDir"`
+	// Server is where it signs in: the EU cloud or a self-hosted server.
+	// Empty leaves what bw is set to (the US cloud, unless changed).
+	Server string `yaml:"server"`
 }
 
 // Dir is $XDG_CONFIG_HOME/lazysecrets, defaulting to ~/.config/lazysecrets
@@ -294,6 +318,7 @@ func (c Config) validate(path string) error {
 		"providers.azure.timeout":      c.Providers.Azure.Timeout,
 		"providers.databricks.timeout": c.Providers.Databricks.Timeout,
 		"providers.repos.timeout":      c.Providers.Repos.Timeout,
+		"providers.bitwarden.timeout":  c.Providers.Bitwarden.Timeout,
 	} {
 		if d < 0 {
 			return fmt.Errorf("%s: %s: %s is negative", path, name, d)
@@ -304,6 +329,21 @@ func (c Config) validate(path string) error {
 		c.Providers.Repos.Compose.SecretPatterns.Check("providers.repos.compose.secretPatterns"),
 		c.Providers.Repos.Dotnet.SecretPatterns.Check("providers.repos.dotnet.secretPatterns")); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
+	}
+	names, dirs := map[string]bool{}, map[string]bool{}
+	for i, a := range c.Providers.Bitwarden.Accounts {
+		at := fmt.Sprintf("%s: providers.bitwarden.accounts[%d]", path, i)
+		switch u, err := url.Parse(a.Server); {
+		case a.Name == "":
+			return fmt.Errorf("%s: needs a name", at)
+		case names[a.Name]:
+			return fmt.Errorf("%s: another account is named %q", at, a.Name)
+		case dirs[a.DataDir]:
+			return fmt.Errorf("%s: another account has the same dataDir: each needs its own", at)
+		case a.Server != "" && (err != nil || u.Host == "" || u.Scheme != "https" && u.Scheme != "http"):
+			return fmt.Errorf("%s: server: %q is not an http(s):// URL", at, a.Server)
+		}
+		names[a.Name], dirs[a.DataDir] = true, true
 	}
 	for i, v := range c.Providers.Azure.Vaults {
 		if !strings.HasPrefix(v, "https://") {

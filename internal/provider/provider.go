@@ -3,9 +3,9 @@
 //
 // All backends map onto the same hierarchy:
 //
-//	Source     Azure subscription           | Databricks workspace profile
-//	Container  Key Vault                    | secret scope
-//	Object     secret, key or certificate   | secret
+//	Source     Azure subscription           | Databricks workspace profile | Bitwarden folder
+//	Container  Key Vault                    | secret scope                 | item
+//	Object     secret, key or certificate   | secret                       | field
 package provider
 
 import (
@@ -24,6 +24,8 @@ const (
 	KindDatabricks Kind = "Databricks"
 	// KindRepo is a git repository's encrypted secret files (SOPS).
 	KindRepo Kind = "Repo"
+	// KindBitwarden is a Bitwarden account, through the bw CLI.
+	KindBitwarden Kind = "Bitwarden"
 )
 
 // AuthError reports that the user must (re)authenticate with a backend, for
@@ -35,7 +37,30 @@ type AuthError struct {
 	Account string
 	// Login is the command that signs the user in, e.g. ["az", "login"].
 	Login []string
-	Err   error
+	// Env is added to Login's environment.
+	Env []string
+	// Output, when set, is given what Login printed instead of the
+	// terminal: a session key the provider keeps (bw unlock --raw). Its
+	// error is one the sign-in survived.
+	Output func([]byte) error
+	// Choice, when set, is asked before Login runs.
+	Choice *Choice
+	Err    error
+}
+
+// Choice is what a sign-in needs to know first: which server to sign in
+// at.
+type Choice struct {
+	Title   string
+	Options []ChoiceOption
+	// Pick applies the value chosen; Login runs when it returns nil.
+	Pick func(ctx context.Context, value string) error
+}
+
+type ChoiceOption struct {
+	Key, Label, Value string
+	// Ask, when set, has the value typed in instead, after this label.
+	Ask string
 }
 
 func (e *AuthError) Error() string {

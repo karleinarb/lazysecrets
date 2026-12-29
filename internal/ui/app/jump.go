@@ -199,6 +199,9 @@ func (m Model) repoLabel(repo string, file ...string) string {
 // sourceMatches reports whether src is the subscription or workspace r
 // links to.
 func sourceMatches(r ref.Ref, src provider.Source) bool {
+	if r.Kind == provider.KindBitwarden {
+		return strings.EqualFold(src.Name, r.Host)
+	}
 	if r.Kind != provider.KindAzure { // by host: workspaces, repos
 		return strings.EqualFold(strings.TrimSuffix(src.Detail, "/"), r.Host)
 	}

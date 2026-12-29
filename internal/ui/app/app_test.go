@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -917,6 +918,51 @@ func TestRevealedValueHides(t *testing.T) {
 	}
 	// A tick from the earlier reveal does nothing.
 	d.send(revealTickMsg{d.m.revealToken - 1})
+}
+
+// oneTime gives every value as a code that changes every 30 seconds.
+type oneTime struct {
+	provider.Provider
+	now *time.Time
+}
+
+func (p oneTime) Value(context.Context, provider.Object) (provider.SecretValue, error) {
+	step := p.now.Unix() / 30
+	return provider.NewSecretValue([]byte("code-" + strconv.FormatInt(step%10, 10))).Expiring(time.Unix((step+1)*30, 0)), nil
+}
+
+func TestOneTimeCodeCountsDownAndChanges(t *testing.T) {
+	t.Parallel()
+	clock := time.Unix(30*1000+13, 0)
+	d := newDriverOpts(t, Options{RevealTimeout: time.Minute}, oneTime{fake.Azure(0), &clock})
+	d.m.now = func() time.Time { return clock }
+
+	d.keys("space")
+	if scr := d.screen(); !strings.Contains(scr, "code-0") || !strings.Contains(scr, "changes in 17s") || !strings.Contains(scr, "hides in 60s") {
+		t.Fatalf("not revealed with both countdowns:\n%s", scr)
+	}
+	clock = clock.Add(5 * time.Second)
+	d.send(nextTickMsg{d.m.revealToken})
+	if !strings.Contains(d.screen(), "changes in 12s") {
+		t.Errorf("countdown:\n%s", d.screen())
+	}
+	clock = clock.Add(12 * time.Second)
+	d.send(nextTickMsg{d.m.revealToken})
+	d.send(revealTickMsg{d.m.revealToken})
+	if scr := d.screen(); !strings.Contains(scr, "code-1") || !strings.Contains(scr, "changes in 30s") || !strings.Contains(scr, "hides in 43s") {
+		t.Errorf("the next code, hiding when the first would:\n%s", scr)
+	}
+	if v, _ := d.m.detail.Value(); v.Reveal() != "code-1" {
+		t.Errorf("copy would take %q", v.Reveal())
+	}
+
+	// Hidden, it stops: a late tick reads nothing.
+	d.keys("space")
+	clock = clock.Add(time.Minute)
+	d.send(nextTickMsg{d.m.revealToken})
+	if strings.Contains(d.screen(), "code-") {
+		t.Errorf("shown again after hiding:\n%s", d.screen())
+	}
 }
 
 func TestRevealTimeoutOff(t *testing.T) {

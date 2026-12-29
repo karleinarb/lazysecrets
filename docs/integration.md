@@ -16,8 +16,9 @@ lazysecrets get lazysecrets://azure/kv-app-prod.vault.azure.net/secrets/db-passw
 ```
 
 It reads the value directly, with your az accounts (the one that last read
-it first), the Databricks profile for the workspace, or sops in your clone
-of the repo; a version in the link reads that version. `--account` tries
+it first), the Databricks profile for the workspace, sops in your clone
+of the repo, or `bw` for a [Bitwarden vault that's unlocked](bitwarden.md#links);
+a version in the link reads that version. `--account` tries
 that account first, as [`list`](#listing-for-fzf-and-pickers) prints it.
 The value ends with a newline only on a terminal. When it can't read the
 value, it says why on stderr and exits with status 1.
@@ -34,7 +35,7 @@ tab-separated:
 | name | `platform-prod / kv-app-prod / db-password` |
 | status | why a vault or source couldn't be read, or that it has `expired` or `expires in 12d` (within `ui.expiryWarningDays`), or empty |
 | note | your note on it (`n` in lazysecrets), after a note icon (✎ without icons), or empty |
-| account | what it's listed through: `Azure` (`Azure:<user>/<tenant>` with several az accounts), `Databricks` or `Repos` |
+| account | what it's listed through: `Azure` (`Azure:<user>/<tenant>` with several az accounts), `Databricks`, `Repos` or `Bitwarden` (`Bitwarden:<name>` with accounts in the config) |
 | link | its `lazysecrets://` link |
 
 What's cached prints at once, then what loads follows as it arrives: read
@@ -66,7 +67,7 @@ may be added:
 |---|---|
 | `link`, `kind`, `account` | as above |
 | `error` | why it couldn't be read, only then |
-| `provider` | `azure`, `databricks` or `repo` |
+| `provider` | `azure`, `databricks`, `repo` or `bitwarden` |
 | `path` | the names: `["platform-prod", "kv-app-prod", "db-password"]` |
 | `accountLabel` | the account's short name, when several az accounts are signed in |
 | `starred` | starred for this account |

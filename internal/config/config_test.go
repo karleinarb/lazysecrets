@@ -84,6 +84,10 @@ func TestLoadRejectsMistakes(t *testing.T) {
 		"workspace":  "sharing:\n  key: \"{{secrets/team/env-share}}\"\n",
 		"short keys": "sharing:\n  keyRules:\n    minLength: 8\n",
 		"classes":    "sharing:\n  keyRules:\n    minClasses: 5\n",
+		"bw account": "providers:\n  bitwarden:\n    accounts:\n      - dataDir: /x\n",
+		"bw dirs":    "providers:\n  bitwarden:\n    accounts:\n      - name: a\n      - name: b\n",
+		"bw server":  "providers:\n  bitwarden:\n    accounts:\n      - {name: a, server: vault.example.com}\n",
+		"bw twice":   "providers:\n  bitwarden:\n    accounts:\n      - {name: a, dataDir: /x}\n      - {name: a, dataDir: /y}\n",
 		"regexp":     "providers:\n  repos:\n    secretPatterns:\n      keys: [\"(pass\"]\n",
 		"spring re":  "providers:\n  repos:\n    spring:\n      secretPatterns:\n        values: [\"(\"]\n",
 	} {

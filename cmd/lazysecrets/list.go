@@ -247,7 +247,7 @@ func (m marks) of(e listing.Entry) string {
 	}
 	pad := strings.Repeat("  ", room-len(parts)) // each mark and its space
 	kind := provider.Kind("")
-	for _, k := range []provider.Kind{provider.KindAzure, provider.KindDatabricks, provider.KindRepo} {
+	for _, k := range []provider.Kind{provider.KindAzure, provider.KindDatabricks, provider.KindRepo, provider.KindBitwarden} {
 		if strings.EqualFold(string(k), e.Provider) {
 			kind = k
 		}

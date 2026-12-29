@@ -9,6 +9,7 @@ type Set struct {
 	Azure      string
 	Databricks string
 	Repo       string
+	Bitwarden  string
 	Encrypted  string // an encrypted file (SOPS)
 	PlainFile  string // a plain text secrets file (.env)
 	Spring     string // a Spring Boot config file
@@ -26,6 +27,7 @@ var NerdFont = Set{
 	Azure:      "\U000F0805", // md-microsoft_azure
 	Databricks: "\U000F0F58", // md-layers_triple
 	Repo:       "\U000F02A2", // md-git
+	Bitwarden:  "\U000F0BC4", // md-shield_key
 	Encrypted:  "\U000F033E", // md-lock
 	PlainFile:  "\U000F0214", // md-file
 	Spring:     "\U000F032A", // md-leaf
@@ -45,6 +47,8 @@ func (s Set) Prefix(kind provider.Kind) string {
 		icon = s.Databricks
 	case provider.KindRepo:
 		icon = s.Repo
+	case provider.KindBitwarden:
+		icon = s.Bitwarden
 	}
 	if icon == "" {
 		return ""

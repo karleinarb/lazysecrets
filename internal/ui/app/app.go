@@ -3,6 +3,7 @@
 package app
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"errors"
@@ -339,6 +340,7 @@ type valueMsg struct {
 	req   int
 	obj   provider.Object
 	value provider.SecretValue
+	next  bool // takes over from the value shown, if still shown
 	err   error
 }
 
@@ -362,6 +364,9 @@ type clipTickMsg struct{ token int }
 // revealTickMsg counts down a revealed value's display (reveal.go).
 type revealTickMsg struct{ token int }
 
+// nextTickMsg counts down to a revealed one-time code's next (reveal.go).
+type nextTickMsg struct{ token int }
+
 type versionCountMsg struct {
 	req   int
 	key   string // cache key, shared with the versions view
@@ -370,7 +375,17 @@ type versionCountMsg struct {
 	err   error
 }
 
-type loginDoneMsg struct{ err error }
+type loginDoneMsg struct {
+	err  error
+	warn error // signed in, with something amiss
+}
+
+// loginChoiceMsg says the choice a sign-in asked for is applied (or why
+// not): the sign-in runs next.
+type loginChoiceMsg struct {
+	auth *provider.AuthError
+	err  error
+}
 
 type flash struct {
 	text  string
@@ -678,6 +693,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case revealTickMsg:
 		cmds = append(cmds, m.revealTick(msg))
 
+	case nextTickMsg:
+		cmds = append(cmds, m.nextTick(msg))
+
 	case tea.FocusMsg:
 		m.touched()
 		m.termBlurred = false
@@ -748,10 +766,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.noteErr(msg.err)
 			m.logErrOf(msg.obj.Container.Name+"/"+msg.obj.Name, msg.err)
 			m.detail.SetValueError(msg.err)
-		} else {
+		} else if !msg.next || m.detail.State() == panes.ValueShown {
 			m.detail.SetValue(msg.value)
-			m.usedObject(msg.obj)
-			cmds = append(cmds, m.startRevealTimer())
+			if !msg.next {
+				m.usedObject(msg.obj)
+				cmds = append(cmds, m.startRevealTimer())
+			}
+			cmds = append(cmds, m.countToNext())
 		}
 
 	case versionCountMsg:
@@ -811,6 +832,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case clipboard.ErrorMsg:
 		m.flash = flash{text: "clipboard: " + msg.Err.Error(), isErr: true}
 
+	case loginChoiceMsg:
+		if msg.err != nil {
+			m.flash = flash{text: "sign-in: " + msg.err.Error(), isErr: true}
+			break
+		}
+		cmds = append(cmds, login(msg.auth))
+
 	case loginDoneMsg:
 		if msg.err != nil {
 			m.flash = flash{text: "sign-in failed: " + msg.err.Error(), isErr: true}
@@ -819,6 +847,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.auth = nil
 		m.cache = newCache()
 		m.flash = done("signed in; reloading")
+		if msg.warn != nil {
+			m.flash = warning("signed in, but " + msg.warn.Error())
+		}
 		m.sources.Refresh()
 		cmds = append(cmds, m.loadSources())
 		m.selSource = "\x00" // force the selection cascade to reload everything
@@ -1030,8 +1061,11 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (cmd tea.Cmd, quit bool) {
 		return m.edit(), false
 	case key.Matches(msg, k.Login):
 		if auth := m.loginFor(); auth != nil {
-			c := exec.Command(auth.Login[0], auth.Login[1:]...)
-			return tea.ExecProcess(c, func(err error) tea.Msg { return loginDoneMsg{err: err} }), false
+			if auth.Choice != nil {
+				m.askLoginChoice(auth)
+				return nil, false
+			}
+			return login(auth), false
 		}
 	case key.Matches(msg, k.Refresh):
 		return m.refresh(), false
@@ -1173,6 +1207,8 @@ func (m *Model) syncSelection() tea.Cmd {
 				m.containers.Title, m.containers.Empty = "[2] Scopes", "select a workspace"
 			case provider.KindRepo:
 				m.containers.Title, m.containers.Empty = "[2] Files", "select a repo"
+			case provider.KindBitwarden:
+				m.containers.Title, m.containers.Empty = "[2] Items", "select a folder"
 			}
 		}
 		m.containers.SetRender(m.containerRender(false))
@@ -1185,6 +1221,8 @@ func (m *Model) syncSelection() tea.Cmd {
 				m.containers.Empty = "no secret scopes"
 			case provider.KindRepo:
 				m.containers.Empty = "no SOPS or env files here (see docs/repos.md)"
+			case provider.KindBitwarden:
+				m.containers.Empty = "no items"
 			}
 			cmds = append(cmds, m.showContainers(src, id))
 		}
@@ -1612,12 +1650,18 @@ func (m *Model) loadObjects(c provider.Container, t provider.ObjectType, key str
 }
 
 func (m *Model) fetchValue(s provider.Object) tea.Cmd {
+	m.detail.SetLoading()
+	return m.readValue(s, false)
+}
+
+// readValue reads s to show it; next for the value taking over from the
+// one shown, which stays up meanwhile.
+func (m *Model) readValue(s provider.Object, next bool) tea.Cmd {
 	p := m.providerFor(s.Container.Source)
 	ctx, req := m.begin(slotValue, s.Container.Source.Kind)
-	m.detail.SetLoading()
 	return func() tea.Msg {
 		v, err := p.Value(ctx, s)
-		return valueMsg{req: req, obj: s, value: v, err: err}
+		return valueMsg{req: req, obj: s, value: v, next: next, err: err}
 	}
 }
 
@@ -1880,6 +1924,50 @@ func (m Model) fieldLink() string {
 		return f.Link
 	}
 	return ""
+}
+
+// login runs auth's sign-in in the terminal.
+func login(auth *provider.AuthError) tea.Cmd {
+	c := exec.Command(auth.Login[0], auth.Login[1:]...)
+	c.Env = append(os.Environ(), auth.Env...)
+	var out bytes.Buffer
+	if auth.Output != nil {
+		c.Stdout = &out // prompts still show: they go to stderr
+	}
+	return tea.ExecProcess(c, func(err error) tea.Msg {
+		msg := loginDoneMsg{err: err}
+		if err == nil && auth.Output != nil {
+			msg.warn = auth.Output(out.Bytes())
+		}
+		return msg
+	})
+}
+
+// askLoginChoice asks what auth's sign-in needs to know first, then
+// signs in.
+func (m *Model) askLoginChoice(auth *provider.AuthError) {
+	pick := func(m *Model, value string) tea.Cmd {
+		ctx, cancel := context.WithTimeout(context.Background(), m.timeout.of(auth.Kind))
+		return func() tea.Msg {
+			defer cancel()
+			return loginChoiceMsg{auth: auth, err: auth.Choice.Pick(ctx, value)}
+		}
+	}
+	var opts []option
+	for _, o := range auth.Choice.Options {
+		run := func(m *Model) tea.Cmd { return pick(m, o.Value) }
+		if o.Ask != "" {
+			run = func(m *Model) tea.Cmd {
+				in := newTextInput(o.Ask, m.pathInputWidth())
+				m.prompt = &modal{title: o.Label, input: &in, submitLabel: "sign in", submit: func(m *Model, text string) tea.Cmd {
+					return pick(m, strings.TrimSpace(text))
+				}}
+				return m.prompt.input.Focus()
+			}
+		}
+		opts = append(opts, option{key: o.Key, label: o.Label, run: run})
+	}
+	m.showMenu(auth.Choice.Title, nil, opts)
 }
 
 // loginFor is the sign-in L runs: the selected account's, if it needs

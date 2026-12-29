@@ -36,10 +36,11 @@ type Detail struct {
 	secret    *provider.Object
 	container *provider.Container
 
-	state   ValueState
-	value   provider.SecretValue
-	err     error
-	hidesIn string // when a shown value hides by itself, if it does
+	state     ValueState
+	value     provider.SecretValue
+	err       error
+	hidesIn   string // when a shown value hides by itself, if it does
+	changesIn string // when a shown one-time code gives way to the next
 
 	describing  bool
 	describeErr error
@@ -130,11 +131,15 @@ func (d *Detail) SetValueError(err error) { d.state, d.err = ValueFailed, err }
 
 // Hide masks the value again and drops it from memory.
 func (d *Detail) Hide() {
-	d.state, d.value, d.err, d.hidesIn = ValueHidden, provider.SecretValue{}, nil, ""
+	d.state, d.value, d.err, d.hidesIn, d.changesIn = ValueHidden, provider.SecretValue{}, nil, "", ""
 }
 
 // SetHidesIn shows when a revealed value hides by itself, e.g. "42s".
 func (d *Detail) SetHidesIn(s string) { d.hidesIn = s }
+
+// SetChangesIn shows when a revealed value is replaced by its next, e.g.
+// "17s"; "" for a value that stays.
+func (d *Detail) SetChangesIn(s string) { d.changesIn = s }
 
 func (d *Detail) SetSize(w, h int) {
 	d.w, d.h = w, h
@@ -218,7 +223,7 @@ func (d Detail) lines(st styles.Styles) []string {
 		return []string{muted(" Select a vault or scope to browse its secrets.")}
 	}
 	c := *d.container
-	containerLabel := map[provider.Kind]string{provider.KindDatabricks: "scope", provider.KindRepo: "file"}[c.Source.Kind]
+	containerLabel := map[provider.Kind]string{provider.KindDatabricks: "scope", provider.KindRepo: "file", provider.KindBitwarden: "item"}[c.Source.Kind]
 	if containerLabel == "" {
 		containerLabel = "vault"
 	}
@@ -353,6 +358,10 @@ func (d Detail) lines(st styles.Styles) []string {
 					out = append(out, valueIndent+st.Value.Render(w))
 				}
 			}
+		}
+		// On a line of its own: with it the hints run past a narrow pane.
+		if d.changesIn != "" {
+			out = append(out, valueIndent+st.Muted.Render("changes in "+d.changesIn))
 		}
 		var more []string
 		if note != "" && d.CopyKey != "" {

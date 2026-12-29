@@ -190,3 +190,26 @@ func TestRepoLinks(t *testing.T) {
 		t.Errorf("file link %+v", cr)
 	}
 }
+
+func TestBitwardenLinks(t *testing.T) {
+	src := provider.Source{Kind: provider.KindBitwarden, ID: "f-work", Name: "Work/AWS"}
+	c := provider.Container{Source: src, ID: "1111", Name: "console (alice)"}
+	r, err := ForObject(provider.Object{Container: c, Name: "account id", Type: provider.TypeSecret}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := r.String()
+	if link != "lazysecrets://bitwarden/work%2Faws/console%20%28alice%29/account%20id" {
+		t.Errorf("link %s", link)
+	}
+	back, err := Parse(link)
+	if err != nil || !reflect.DeepEqual(back, r) {
+		t.Errorf("parsed %+v, %v; want %+v", back, err, r)
+	}
+	if fr, _ := ForSource(src); !fr.IsSource() || fr.String() != "lazysecrets://bitwarden/work%2Faws" {
+		t.Errorf("folder link %s", fr.String())
+	}
+	if cr, _ := ForContainer(c, provider.TypeSecret); !cr.IsContainer() || cr.ContainerName() != "console (alice)" {
+		t.Errorf("item link %+v", cr)
+	}
+}

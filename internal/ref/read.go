@@ -75,6 +75,8 @@ func Read(ctx context.Context, providers []provider.Provider, r Ref, account, so
 		switch r.Kind {
 		case provider.KindDatabricks:
 			return provider.SecretValue{}, "", fmt.Errorf("no Databricks profile for workspace %s", r.Host)
+		case provider.KindBitwarden:
+			return provider.SecretValue{}, "", fmt.Errorf("no Bitwarden folder %s in a vault $BW_SESSION unlocks: export BW_SESSION=$(bw unlock --raw)", r.Host)
 		case provider.KindRepo:
 			return provider.SecretValue{}, "", fmt.Errorf("repo %s isn't here: run it inside the repo, or list it under providers.repos.paths", r.Host)
 		}

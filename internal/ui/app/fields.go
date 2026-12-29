@@ -134,7 +134,7 @@ func (m Model) sourceFields(src provider.Source) []panes.Field {
 	}
 	add("web", src.URL)
 	if e, ok := m.cache.containers[sourceRowKey(src.Provider, src.ID)]; ok {
-		label := map[provider.Kind]string{provider.KindDatabricks: "scopes", provider.KindRepo: "files"}[src.Kind]
+		label := map[provider.Kind]string{provider.KindDatabricks: "scopes", provider.KindRepo: "files", provider.KindBitwarden: "items"}[src.Kind]
 		add(cmp.Or(label, "vaults"), fmt.Sprint(len(e.value)))
 	}
 	return out

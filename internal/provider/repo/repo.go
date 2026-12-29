@@ -118,7 +118,7 @@ func (p *Provider) load() {
 			seen[here.root] = true
 		}
 		for _, dir := range p.s.Paths {
-			root, err := gitRoot(expandHome(dir))
+			root, err := gitRoot(ExpandHome(dir))
 			if err != nil {
 				p.err = errors.Join(p.err, fmt.Errorf("%s: not a git repository", dir))
 				continue
@@ -129,7 +129,7 @@ func (p *Provider) load() {
 		// that's a symlink to another is scanned once.
 		scanned := map[string]bool{}
 		for _, dir := range p.s.Roots {
-			base, err := filepath.EvalSymlinks(expandHome(dir))
+			base, err := filepath.EvalSymlinks(ExpandHome(dir))
 			if err != nil || scanned[base] {
 				continue
 			}
@@ -1205,7 +1205,8 @@ func absPath(p string) string {
 	return p
 }
 
-func expandHome(p string) string {
+// ExpandHome expands a leading ~/ to the home folder.
+func ExpandHome(p string) string {
 	if rest, ok := strings.CutPrefix(p, "~/"); ok {
 		if home, err := os.UserHomeDir(); err == nil {
 			return filepath.Join(home, rest)

@@ -33,11 +33,15 @@ providers:
   azure:                 # likewise databricks and repos; azure covers every az account
     enabled: true        # default
     timeout: 30s
+  bitwarden:
+    enabled: true        # off by default; listing accounts turns it on too
+    rememberSession: false   # default; true keeps you unlocked between runs
 ```
 
 More, each on its own page: [Azure](azure.md#vaults-you-cant-discover)
 (`providers.azure`), [Databricks](databricks.md) (`providers.databricks`),
 [repos](repos.md#which-files) (`providers.repos`),
+[Bitwarden](bitwarden.md#accounts-and-servers) (`providers.bitwarden`),
 [sharing env files](sharing.md#sharing-env-files) (`sharing`), the
 [link handler](sharing.md#from-the-browser-and-chat) (`linkHandler`),
 [keybindings](keys.md#rebinding-keys) (`keybinding`) and
@@ -74,6 +78,7 @@ theme:
   azureColor: ["#82aaff"]
   databricksColor: ["#ff757f"]
   repoColor: ["#c099ff"]
+  bitwardenColor: ["#86e1fc"]
   springColor: ["#c3e88d"]               # Spring Boot config files
   composeColor: ["#82aaff"]              # Docker Compose files
   dotnetColor: ["#c099ff"]               # .NET appsettings files

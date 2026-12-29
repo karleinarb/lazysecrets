@@ -159,7 +159,7 @@ func (m Model) accountStatus(p provider.Provider) string {
 	case r.err != nil:
 		return r.err.Error()
 	}
-	noun := map[provider.Kind]string{provider.KindAzure: "subscription", provider.KindDatabricks: "workspace", provider.KindRepo: "repo"}[p.Kind()]
+	noun := map[provider.Kind]string{provider.KindAzure: "subscription", provider.KindDatabricks: "workspace", provider.KindRepo: "repo", provider.KindBitwarden: "folder"}[p.Kind()]
 	return plural(len(r.sources), cmp.Or(noun, "source"))
 }
 

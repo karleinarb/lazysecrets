@@ -62,6 +62,33 @@ func (m *Model) showHidesIn() {
 	m.detail.SetHidesIn(fmt.Sprintf("%ds", secondsLeft(m.revealDeadline, m.now())))
 }
 
+// countToNext counts down to when the value shown, a one-time code, is
+// replaced by its next.
+func (m *Model) countToNext() tea.Cmd {
+	v, ok := m.detail.Value()
+	if !ok || v.Expires().IsZero() {
+		m.detail.SetChangesIn("")
+		return nil
+	}
+	m.detail.SetChangesIn(fmt.Sprintf("%ds", secondsLeft(v.Expires(), m.now())))
+	token := m.revealToken
+	return tea.Tick(untilNextSecond(v.Expires(), m.now()), func(time.Time) tea.Msg { return nextTickMsg{token} })
+}
+
+func (m *Model) nextTick(msg nextTickMsg) tea.Cmd {
+	v, ok := m.detail.Value()
+	if msg.token != m.revealToken || !ok || v.Expires().IsZero() {
+		return nil // hidden meanwhile, or another value shown
+	}
+	if m.now().Before(v.Expires()) {
+		return m.countToNext()
+	}
+	if s, ok := m.detail.Secret(); ok {
+		return m.readValue(s, true)
+	}
+	return nil
+}
+
 // hideValue hides the revealed value and stops its countdown.
 func (m *Model) hideValue() {
 	m.detail.Hide()

@@ -16,6 +16,7 @@ lazysecrets://databricks/adb-1111111111111111.11.azuredatabricks.net         wor
 lazysecrets://databricks/adb-1111111111111111.11.azuredatabricks.net/app     scope
 lazysecrets://databricks/adb-1111111111111111.11.azuredatabricks.net/app/storage-key
 lazysecrets://repo/git.example.com%2Fteam%2Finfra/secrets%2Fapp.yaml/db.password
+lazysecrets://bitwarden/work/github/password                                 folder, item, field
 ```
 
 ## Sharing a link
@@ -43,7 +44,7 @@ lazysecrets://share/AQ…
 ```
 
 The files are encrypted with a secret's value, so whoever can read that
-secret (in Key Vault, Databricks or a repo's SOPS file) can open the link,
+secret (in Key Vault, Databricks, Bitwarden or a repo's SOPS file) can open the link,
 and nobody else: who may open it is up to the vault's access, as for
 everything else. Make a secret for it once, random:
 

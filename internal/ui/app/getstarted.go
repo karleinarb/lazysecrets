@@ -58,6 +58,8 @@ func emptyHint(kind provider.Kind) panes.Field {
 	switch kind {
 	case provider.KindDatabricks:
 		return panes.Field{Label: "Databricks", Value: "databricks auth login --host https://<workspace>"}
+	case provider.KindBitwarden:
+		return panes.Field{Label: "Bitwarden", Value: "bw login"}
 	case provider.KindRepo:
 		return panes.Field{Label: "repos", Value: "SOPS and .env files in your git repos",
 			URL: update.DefaultRepo + "/src/branch/main/docs/repos.md"}

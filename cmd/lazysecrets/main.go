@@ -24,6 +24,7 @@ import (
 	"git.kebcloud.no/keb/lazysecrets/internal/instance"
 	"git.kebcloud.no/keb/lazysecrets/internal/provider"
 	"git.kebcloud.no/keb/lazysecrets/internal/provider/azure"
+	"git.kebcloud.no/keb/lazysecrets/internal/provider/bitwarden"
 	"git.kebcloud.no/keb/lazysecrets/internal/provider/databricks"
 	"git.kebcloud.no/keb/lazysecrets/internal/provider/fake"
 	"git.kebcloud.no/keb/lazysecrets/internal/provider/repo"
@@ -252,6 +253,7 @@ Flags:
 			provider.KindAzure:      cfg.Providers.Azure.Timeout,
 			provider.KindDatabricks: cfg.Providers.Databricks.Timeout,
 			provider.KindRepo:       cfg.Providers.Repos.Timeout,
+			provider.KindBitwarden:  cfg.Providers.Bitwarden.Timeout,
 		} {
 			if d > 0 {
 				timeouts[k] = d
@@ -353,6 +355,19 @@ Flags:
 			// others, checked for secret files in the background like
 			// the other sources; repos without any aren't listed.
 			providers = append(providers, repos)
+		}
+		// Opt-in, unlike the others: listing accounts asks for it too.
+		bwOn := len(pc.Bitwarden.Accounts) > 0
+		if pc.Bitwarden.Enabled != nil {
+			bwOn = *pc.Bitwarden.Enabled
+		}
+		if bwOn {
+			for _, a := range pc.Bitwarden.Accounts {
+				providers = append(providers, bitwarden.New(a.Name, repo.ExpandHome(a.DataDir), a.Server, pc.Bitwarden.RememberSession))
+			}
+			if len(pc.Bitwarden.Accounts) == 0 {
+				providers = append(providers, bitwarden.New("", "", "", pc.Bitwarden.RememberSession))
+			}
 		}
 		if len(providers) == 0 {
 			return fmt.Errorf("all providers are disabled in %s", *configPath)
