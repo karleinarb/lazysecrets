@@ -2,6 +2,12 @@
 
 Every release of lazysecrets, newest first.
 
+## v0.5.1 – 2026-12-29
+
+### Fixed
+
+- Update runs with a config this version can't read ([#118](https://git.kebcloud.no/keb/lazysecrets/pulls/118)) ([0a0c8f7](https://git.kebcloud.no/keb/lazysecrets/commit/0a0c8f7fa9a0b0521da3ba07c6d665d5276fd0b7))
+
 ## v0.5.0 – 2026-12-29
 
 ### Added
