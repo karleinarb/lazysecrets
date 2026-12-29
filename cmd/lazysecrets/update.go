@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"git.kebcloud.no/keb/lazysecrets/internal/config"
+	"git.kebcloud.no/keb/lazysecrets/internal/store"
 	"git.kebcloud.no/keb/lazysecrets/internal/ui/app"
 	"git.kebcloud.no/keb/lazysecrets/internal/update"
 )
@@ -55,6 +57,9 @@ func updateCmd(configPath string, args []string) error {
 	if err != nil {
 		return fmt.Errorf("looking for a newer lazysecrets: %w", err)
 	}
+	if err := rememberCheck(r); err != nil {
+		fmt.Fprintln(os.Stderr, "couldn't save the check for the app:", err)
+	}
 	if !update.Newer(current, r.Tag) {
 		if strings.HasPrefix(current, "dev") {
 			return fmt.Errorf("this is a development build (%s); the latest release is %s: install it with install.sh, or go install …@%s", current, r.Tag, r.Tag)
@@ -90,6 +95,21 @@ func updateSources(configPath string, warn io.Writer) []string {
 		return nil
 	}
 	return cfg.Updates.Sources
+}
+
+// rememberCheck records the latest release in the state file, as the
+// app's own check does: otherwise the app keeps offering its older answer
+// until that's a day old.
+func rememberCheck(r update.Release) error {
+	dir, err := config.StateDir()
+	if err != nil {
+		return err
+	}
+	st, err := store.Load(filepath.Join(dir, "state.json"))
+	if err != nil {
+		return err
+	}
+	return st.SetUpdateCheck(store.UpdateCheck{At: time.Now(), Tag: r.Tag, Notes: r.Body, URL: r.URL})
 }
 
 func indent(s string) string {

@@ -144,7 +144,8 @@ are read from disk anyway. Deleting the file is always safe, and
 
 At startup, in the background, lazysecrets asks for the latest release
 (`updates.autoCheck`), once a day or every `updates.autoCheckInterval`;
-until then it reuses the answer from the state file. Releases are
+until then it reuses the answer from the state file, which `U` and
+`lazysecrets update` refresh. Releases are
 published on GitHub and on git.kebcloud.no, and it asks them in that
 order, the next when one doesn't answer within 5 seconds;
 `updates.sources` lists others, such as a mirror of your own. Offline, or with
